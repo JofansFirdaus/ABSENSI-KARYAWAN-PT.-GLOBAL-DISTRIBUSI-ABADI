@@ -1,0 +1,1 @@
+<div class="notice {{ session()->has('success') ? 'notice-success' : (session()->has('error') ? 'notice-error' : '') }} {{ session()->has('success') || session()->has('error') ? 'show' : '' }}" id="notice" role="status" aria-live="polite">{{ session('success') ?? session('error') }}</div>

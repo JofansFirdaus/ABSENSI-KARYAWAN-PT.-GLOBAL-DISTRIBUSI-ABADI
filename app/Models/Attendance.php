@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Attendance extends Model
+{
+    protected $fillable = [
+        'session_key',
+        'work_date',
+        'check_in_at',
+        'check_out_at',
+    ];
+
+    protected $casts = [
+        'work_date' => 'date',
+        'check_in_at' => 'datetime',
+        'check_out_at' => 'datetime',
+    ];
+}

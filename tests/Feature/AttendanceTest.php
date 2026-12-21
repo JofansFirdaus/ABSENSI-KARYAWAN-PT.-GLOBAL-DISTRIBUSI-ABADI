@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AttendanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withSession(['attendance_session_key' => 'attendance-test-session']);
+    }
+
+    public function test_employee_can_check_in_and_check_out_once_per_day()
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Dashboard Absensi')
+            ->assertSee('Absen masuk');
+
+        $this->post('/attendance/check-in')
+            ->assertRedirect('/')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('attendances', 1);
+        $this->assertNotNull(Attendance::first()->check_in_at);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Sudah absen masuk')
+            ->assertSee('Absen pulang');
+
+        $this->post('/attendance/check-in')
+            ->assertRedirect('/')
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 1);
+
+        $this->post('/attendance/check-out')
+            ->assertRedirect('/')
+            ->assertSessionHas('success');
+
+        $this->assertNotNull(Attendance::first()->refresh()->check_out_at);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Absensi hari ini selesai');
+
+        $this->post('/attendance/check-out')
+            ->assertRedirect('/')
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_employee_cannot_check_out_before_checking_in()
+    {
+        $this->post('/attendance/check-out')
+            ->assertRedirect('/')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+}
