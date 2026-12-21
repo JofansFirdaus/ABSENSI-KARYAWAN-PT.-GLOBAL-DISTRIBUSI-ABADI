@@ -9,15 +9,14 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
     protected function sessionKey(): string
     {
-        $ip = request()->ip() ?? 'local';
-
-        return session('attendance_session_key', 'guest-' . $ip);
+        return session('attendance_session_key', 'user-' . Auth::id());
     }
 
     public function index(): View
