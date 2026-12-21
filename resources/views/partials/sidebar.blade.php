@@ -41,13 +41,8 @@
         </div>
         <div class="profile">
             <span class="avatar">JF</span>
-            <span class="profile-copy"><strong>{{ Auth::user()->name }}</strong><small>{{ Auth::user()->username }}</small></span>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" aria-label="Keluar" title="Keluar" style="border:0;background:transparent;color:#8c97aa;font-size:18px">
-                    <i class="bi bi-box-arrow-right"></i>
-                </button>
-            </form>
+            <span class="profile-copy"><strong>Jofan's Firdaus</strong><small>Absensi mandiri</small></span>
+            <i class="bi bi-three-dots" style="color:#8c97aa"></i>
         </div>
     </div>
 </aside>

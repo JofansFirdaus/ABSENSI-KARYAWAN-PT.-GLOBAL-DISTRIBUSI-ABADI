@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +14,6 @@ class DashboardPagesTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
         $this->withSession(['attendance_session_key' => 'dashboard-test-session']);
     }
 
