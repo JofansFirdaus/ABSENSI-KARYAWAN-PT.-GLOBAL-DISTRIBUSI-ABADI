@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f6f8fc">
     <title>Dashboard Absensi | PT Global Distribusi Abadi</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" rel="stylesheet">
     <style>
         :root {
             color-scheme: light;
@@ -697,6 +697,7 @@
     </div>
     @include('partials.notice')
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script>
         const dateFormatter = new Intl.DateTimeFormat('id-ID', {
             weekday: 'long',
@@ -778,7 +779,6 @@
             filterAttendanceRows();
         }
     </script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     @include('partials.mobile-sidebar-script')
 </body>
 </html>
