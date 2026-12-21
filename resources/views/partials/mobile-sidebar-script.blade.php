@@ -6,10 +6,27 @@
         const notice = document.getElementById('notice');
         let noticeTimer;
 
+        function setNoticeText(message) {
+            const text = notice && notice.querySelector('.notice__text');
+            if (text) text.textContent = message;
+        }
+
+        function setNoticeIcon(className) {
+            const icon = notice && notice.querySelector('.notice__icon');
+            if (icon) icon.className = 'notice__icon bi ' + className;
+        }
+
         window.showNotice = function (message) {
             if (!notice) return;
-            notice.textContent = message;
-            notice.classList.add('show');
+            setNoticeText(message);
+            notice.classList.remove('notice-success', 'notice-error');
+            notice.classList.add('notice-neutral');
+            setNoticeIcon('bi-bell-fill');
+            notice.style.setProperty('--notice-duration', '2800ms');
+            notice.classList.remove('show');
+            window.requestAnimationFrame(function () {
+                notice.classList.add('show');
+            });
             window.clearTimeout(noticeTimer);
             noticeTimer = window.setTimeout(function () {
                 notice.classList.remove('show');
@@ -17,9 +34,20 @@
         };
 
         if (notice && notice.textContent.trim()) {
+            notice.style.setProperty('--notice-duration', '3500ms');
             noticeTimer = window.setTimeout(function () {
                 notice.classList.remove('show');
             }, 3500);
+        }
+
+        if (notice) {
+            const closeButton = notice.querySelector('.notice__close');
+            if (closeButton) {
+                closeButton.addEventListener('click', function () {
+                    window.clearTimeout(noticeTimer);
+                    notice.classList.remove('show');
+                });
+            }
         }
 
         if (!sidebar || !toggle || !backdrop) return;

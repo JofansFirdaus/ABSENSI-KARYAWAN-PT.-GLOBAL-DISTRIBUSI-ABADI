@@ -31,6 +31,8 @@ class DashboardPagesTest extends TestCase
         $response->assertOk()
             ->assertViewHas('daysPresent', 1)
             ->assertViewHas('lateCount', 1)
+            ->assertSee('location-map', false)
+            ->assertSee('leaflet@1.9.4', false)
             ->assertViewHas('totalWorkdays', function ($totalWorkdays) {
                 return $totalWorkdays > 0;
             });

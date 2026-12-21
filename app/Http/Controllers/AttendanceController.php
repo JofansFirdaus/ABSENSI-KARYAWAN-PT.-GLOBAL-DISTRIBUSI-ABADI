@@ -121,7 +121,10 @@ class AttendanceController extends Controller
             ]));
         }
 
-        return redirect()->route('attendance.index')->with('success', 'Absen masuk berhasil dicatat.');
+        return redirect()->route('attendance.index')->with(
+            'success',
+            'Absen masuk berhasil dicatat pukul ' . now()->format('H:i') . ' WIB.'
+        );
     }
 
     public function checkOut(): RedirectResponse
@@ -145,7 +148,10 @@ class AttendanceController extends Controller
             'check_out_at' => now(),
         ]);
 
-        return redirect()->route('attendance.index')->with('success', 'Absen pulang berhasil dicatat.');
+        return redirect()->route('attendance.index')->with(
+            'success',
+            'Absen pulang berhasil dicatat pukul ' . now()->format('H:i') . ' WIB.'
+        );
     }
 
     public function store(Request $request): RedirectResponse

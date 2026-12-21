@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f6f8fc">
     <title>Dashboard Absensi | PT Global Distribusi Abadi</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
     <style>
         :root {
             color-scheme: light;
@@ -273,9 +274,29 @@
         }
         .checkin-button:hover { box-shadow: 0 11px 22px rgba(82,104,232,.32); transform: translateY(-1px); }
         .checkin-button:disabled { cursor: default; opacity: .8; transform: none; }
-        .location-row { display: flex; align-items: center; gap: 7px; padding-top: 13px; border-top: 1px solid var(--line); color: #9aa4b6; font-size: 10px; }
+        .location-card { padding-top: 13px; border-top: 1px solid var(--line); }
+        .location-row { display: flex; align-items: center; gap: 7px; color: #9aa4b6; font-size: 10px; }
         .location-row i { color: #ec8989; }
         .location-row strong { color: #707d94; font-weight: 600; }
+        .location-map {
+            position: relative;
+            height: 150px;
+            margin-top: 11px;
+            overflow: hidden;
+            border: 1px solid #dfe5ef;
+            border-radius: 12px;
+            background: #eef2f7;
+        }
+        .location-map .leaflet-control-attribution { font-size: 8px; }
+        .location-map-fallback {
+            display: grid;
+            height: 100%;
+            place-items: center;
+            padding: 16px;
+            color: #718099;
+            font-size: 11px;
+            text-align: center;
+        }
         .today-card { padding: 20px 21px; }
         .today-card .card-title-row { margin-bottom: 17px; }
         .link-small { color: var(--blue); font-size: 10px; font-weight: 650; text-decoration: none; }
@@ -336,20 +357,65 @@
             top: 88px;
             z-index: 10;
             max-width: calc(100% - 48px);
-            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 14px;
             border-radius: 10px;
             background: #263450;
             box-shadow: 0 8px 28px rgba(25,35,58,.2);
             color: white;
             font-size: 12px;
             opacity: 0;
+            overflow: hidden;
             pointer-events: none;
-            transform: translateY(-8px);
-            transition: opacity .2s ease, transform .2s ease;
+            transform: translateY(-10px) scale(.98);
+            transition: opacity .24s ease, transform .24s ease;
         }
-        .notice.show { opacity: 1; transform: translateY(0); }
+        .notice.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+            animation: notice-enter .28s ease-out;
+        }
         .notice.notice-success { background: #207a54; }
         .notice.notice-error { background: #a93c3c; }
+        .notice.notice-neutral { background: #263450; }
+        .notice__icon { flex: 0 0 auto; font-size: 17px; }
+        .notice__text { flex: 1; line-height: 1.45; }
+        .notice__close {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 auto;
+            place-items: center;
+            border: 0;
+            border-radius: 8px;
+            background: rgba(255,255,255,.12);
+            color: #fff;
+            font-size: 12px;
+            transition: background .2s ease, transform .2s ease;
+        }
+        .notice__close:hover { background: rgba(255,255,255,.22); transform: scale(1.05); }
+        .notice::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: rgba(255,255,255,.55);
+            transform-origin: left;
+        }
+        .notice.show::after { animation: notice-progress var(--notice-duration, 3500ms) linear forwards; }
+        @keyframes notice-enter {
+            from { opacity: 0; transform: translateY(-10px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes notice-progress {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
         button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(83,104,232,.3); outline-offset: 2px; }
 
         @media (max-width: 1100px) {
@@ -432,6 +498,7 @@
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+            .notice.show, .notice.show::after { animation: none !important; }
         }
     </style>
 </head>
@@ -493,7 +560,21 @@
                                 </button>
                             @endif
                         </div>
-                        <div class="location-row"><i class="bi bi-geo-alt-fill"></i><span>Lokasi terdeteksi:</span><strong>Bekasi Kota</strong></div>
+                        <div class="location-card">
+                            <div class="location-row">
+                                <i class="bi bi-geo-alt-fill"></i>
+                                <span>Lokasi terdeteksi:</span>
+                                <strong>Bekasi Kota</strong>
+                            </div>
+                            <div
+                                class="location-map"
+                                id="location-map"
+                                role="img"
+                                aria-label="Peta lokasi absensi di Bekasi Kota"
+                            >
+                                <div class="location-map-fallback">Peta lokasi sedang dimuat...</div>
+                            </div>
+                        </div>
                     </article>
 
                     <article class="card today-card">
@@ -537,6 +618,7 @@
                 </section>
 
                 <div class="section-heading" id="kelola-absensi">
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
                     <h2>Kelola data absensi</h2>
                 </div>
                 <section class="card activity-card form-card">
@@ -639,6 +721,37 @@
         updateClock();
         window.setInterval(updateClock, 1000);
 
+        function initLocationMap() {
+            const mapElement = document.getElementById('location-map');
+            if (!mapElement) return;
+
+            if (typeof window.L === 'undefined') {
+                mapElement.innerHTML = '<div class="location-map-fallback">Peta tidak dapat dimuat. Lokasi tetap terdeteksi: Bekasi Kota.</div>';
+                return;
+            }
+
+            const bekasiCoordinates = [-6.2383, 106.9756];
+            const map = window.L.map(mapElement, {
+                scrollWheelZoom: false,
+                attributionControl: true
+            }).setView(bekasiCoordinates, 14);
+
+            window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            window.L.circleMarker(bekasiCoordinates, {
+                radius: 8,
+                color: '#ffffff',
+                weight: 3,
+                fillColor: '#5368e8',
+                fillOpacity: 1
+            }).addTo(map).bindPopup('<strong>Bekasi Kota</strong><br>Lokasi absensi').openPopup();
+        }
+
+        initLocationMap();
+
         const attendanceSearch = document.getElementById('attendance-search');
         if (attendanceSearch) {
             const attendanceRows = Array.from(document.querySelectorAll('[data-attendance-row]'));
@@ -665,6 +778,7 @@
             filterAttendanceRows();
         }
     </script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     @include('partials.mobile-sidebar-script')
 </body>
 </html>

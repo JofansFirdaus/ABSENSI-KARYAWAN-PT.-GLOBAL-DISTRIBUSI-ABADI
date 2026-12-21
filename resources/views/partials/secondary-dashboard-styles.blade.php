@@ -67,10 +67,19 @@
     .sidebar-toggle { display: none; width: 36px; height: 36px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-size: 18px; }
     .sidebar-backdrop { display: none; }
     .sidebar-backdrop[hidden] { display: none !important; }
-    .notice { position: fixed; top: 88px; right: 24px; z-index: 10; max-width: calc(100% - 48px); padding: 12px 16px; border-radius: 10px; background: #263450; box-shadow: 0 8px 28px rgba(25,35,58,.2); color: #fff; font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(-8px); transition: opacity .2s ease, transform .2s ease; }
-    .notice.show { opacity: 1; transform: translateY(0); }
+    .notice { position: fixed; top: 88px; right: 24px; z-index: 10; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 48px); padding: 13px 14px; overflow: hidden; border-radius: 10px; background: #263450; box-shadow: 0 8px 28px rgba(25,35,58,.2); color: #fff; font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(-10px) scale(.98); transition: opacity .24s ease, transform .24s ease; }
+    .notice.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); animation: notice-enter .28s ease-out; }
     .notice.notice-success { background: #207a54; }
     .notice.notice-error { background: #a93c3c; }
+    .notice.notice-neutral { background: #263450; }
+    .notice__icon { flex: 0 0 auto; font-size: 17px; }
+    .notice__text { flex: 1; line-height: 1.45; }
+    .notice__close { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 8px; background: rgba(255,255,255,.12); color: #fff; font-size: 12px; transition: background .2s ease, transform .2s ease; }
+    .notice__close:hover { background: rgba(255,255,255,.22); transform: scale(1.05); }
+    .notice::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: rgba(255,255,255,.55); transform-origin: left; }
+    .notice.show::after { animation: notice-progress var(--notice-duration, 3500ms) linear forwards; }
+    @keyframes notice-enter { from { opacity: 0; transform: translateY(-10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes notice-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(83,104,232,.3); outline-offset: 2px; }
     .schedule-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px; }
     .summary-card { display: flex; align-items: center; gap: 13px; padding: 18px; }

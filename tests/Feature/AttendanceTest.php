@@ -26,7 +26,9 @@ class AttendanceTest extends TestCase
 
         $this->post('/attendance/check-in')
             ->assertRedirect('/')
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', function ($message) {
+                return preg_match('/Absen masuk berhasil dicatat pukul \d{2}:\d{2} WIB\./', $message) === 1;
+            });
 
         $this->assertDatabaseCount('attendances', 1);
         $this->assertNotNull(Attendance::first()->check_in_at);
@@ -43,7 +45,9 @@ class AttendanceTest extends TestCase
 
         $this->post('/attendance/check-out')
             ->assertRedirect('/')
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', function ($message) {
+                return preg_match('/Absen pulang berhasil dicatat pukul \d{2}:\d{2} WIB\./', $message) === 1;
+            });
 
         $this->assertNotNull(Attendance::first()->refresh()->check_out_at);
 
