@@ -24,7 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        if ($this->app->environment('production')) {
+        $appUrlHost = parse_url(config('app.url'), PHP_URL_HOST);
+        $isProductionDomain = $appUrlHost === 'ptglobaldistribusiabadi.my.id';
+
+        if ($this->app->environment('production') || $isProductionDomain) {
             URL::forceScheme('https');
         }
     }

@@ -96,6 +96,10 @@ class DashboardPagesTest extends TestCase
 
         $this->get('/')
             ->assertOk()
+            ->assertSee('action="' . route('attendance.store') . '"', false)
+            ->assertSee('method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('type="submit"', false)
             ->assertSee('Data absensi berhasil disimpan.')
             ->assertSee('notice-success', false);
     }
@@ -153,9 +157,10 @@ class DashboardPagesTest extends TestCase
             ->assertSee('autoplay playsinline muted', false);
     }
 
-    public function test_production_routes_force_https_urls()
+    public function test_production_domain_routes_force_https_urls()
     {
-        $this->app['env'] = 'production';
+        $this->app['env'] = 'local';
+        config(['app.url' => 'http://ptglobaldistribusiabadi.my.id']);
         URL::forceScheme('http');
 
         (new AppServiceProvider($this->app))->boot();
