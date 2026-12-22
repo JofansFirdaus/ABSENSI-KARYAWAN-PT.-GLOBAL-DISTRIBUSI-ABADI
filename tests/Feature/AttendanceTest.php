@@ -74,6 +74,30 @@ class AttendanceTest extends TestCase
         $this->assertDatabaseCount('attendances', 0);
     }
 
+    public function test_check_out_get_request_redirects_safely()
+    {
+        $this->get('/attendance/check-out')
+            ->assertRedirect('/')
+            ->assertSessionHas('error');
+    }
+
+    public function test_check_out_button_uses_post_with_csrf()
+    {
+        Attendance::create([
+            'session_key' => 'attendance-test-session',
+            'work_date' => now()->toDateString(),
+            'check_in_at' => now()->startOfDay()->addHours(8),
+            'check_out_at' => null,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('action="' . route('attendance.check-out') . '"', false)
+            ->assertSee('method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('Absen pulang');
+    }
+
     protected function attendanceEvidence(): array
     {
         return [

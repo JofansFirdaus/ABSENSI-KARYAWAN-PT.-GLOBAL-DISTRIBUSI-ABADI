@@ -167,6 +167,14 @@ class AttendanceController extends Controller
         );
     }
 
+    public function checkOutViaGet(): RedirectResponse
+    {
+        return redirect()->route('attendance.index')->with(
+            'error',
+            'Absen pulang harus dilakukan melalui tombol Absen pulang.'
+        );
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

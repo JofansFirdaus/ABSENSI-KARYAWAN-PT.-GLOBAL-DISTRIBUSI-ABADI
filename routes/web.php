@@ -10,6 +10,7 @@ use App\Http\Controllers\TeamController;
 Route::get('/', [AttendanceController::class, 'index'])->name('attendance.index');
 Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
 Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
+Route::get('/attendance/check-out', [AttendanceController::class, 'checkOutViaGet'])->name('attendance.check-out.get');
 Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
 Route::put('/attendance/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
 Route::delete('/attendance/{id}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
