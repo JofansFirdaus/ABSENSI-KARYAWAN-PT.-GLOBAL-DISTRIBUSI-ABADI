@@ -66,4 +66,37 @@ class LeaveRequestController extends Controller
 
         return redirect()->route('requests.index')->with('success', 'Pengajuan berhasil dikirim.');
     }
+
+    public function adminIndex(): View
+    {
+        $leaveRequests = LeaveRequest::latest()->get();
+        $pendingCount = $leaveRequests->where('status', 'pending')->count();
+        $approvedCount = $leaveRequests->where('status', 'approved')->count();
+
+        return view('admin-requests', compact('leaveRequests', 'pendingCount', 'approvedCount'));
+    }
+
+    public function approve(LeaveRequest $leaveRequest): RedirectResponse
+    {
+        return $this->updateStatus($leaveRequest, 'approved', 'Pengajuan berhasil disetujui.');
+    }
+
+    public function reject(LeaveRequest $leaveRequest): RedirectResponse
+    {
+        return $this->updateStatus($leaveRequest, 'rejected', 'Pengajuan berhasil ditolak.');
+    }
+
+    protected function updateStatus(LeaveRequest $leaveRequest, string $status, string $message): RedirectResponse
+    {
+        if ($leaveRequest->status !== 'pending') {
+            return redirect()->route('admin.requests.index')->with(
+                'error',
+                'Pengajuan ini sudah diproses dan tidak dapat diubah.'
+            );
+        }
+
+        $leaveRequest->update(['status' => $status]);
+
+        return redirect()->route('admin.requests.index')->with('success', $message);
+    }
 }

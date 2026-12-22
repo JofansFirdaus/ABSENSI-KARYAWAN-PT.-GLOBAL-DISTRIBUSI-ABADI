@@ -16,5 +16,10 @@ Route::delete('/attendance/{id}', [AttendanceController::class, 'destroy'])->nam
 Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
 Route::get('/requests', [LeaveRequestController::class, 'index'])->name('requests.index');
 Route::post('/requests', [LeaveRequestController::class, 'store'])->name('requests.store');
+Route::get('/admin/requests', [LeaveRequestController::class, 'adminIndex'])->name('admin.requests.index');
+Route::post('/admin/requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])->name('admin.requests.approve');
+Route::post('/admin/requests/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])->name('admin.requests.reject');
 Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
+Route::view('/absensi-gda', 'apps-script')->name('apps-script.index');
+Route::redirect('/apps-script', '/absensi-gda');

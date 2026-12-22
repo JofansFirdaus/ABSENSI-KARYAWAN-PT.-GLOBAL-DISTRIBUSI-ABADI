@@ -24,11 +24,17 @@
         <a class="nav-link {{ request()->routeIs('requests.*') ? 'active' : '' }}" href="{{ route('requests.index') }}">
             <i class="bi bi-calendar2-check"></i><span>Pengajuan</span>
         </a>
+        <a class="nav-link {{ request()->routeIs('admin.requests.*') ? 'active' : '' }}" href="{{ route('admin.requests.index') }}">
+            <i class="bi bi-check2-square"></i><span>Approval Cuti</span>
+        </a>
         <a class="nav-link {{ request()->routeIs('payroll.*') ? 'active' : '' }}" href="{{ route('payroll.index') }}">
             <i class="bi bi-wallet2"></i><span>Penggajian</span>
         </a>
         <a class="nav-link {{ request()->routeIs('team.*') ? 'active' : '' }}" href="{{ route('team.index') }}">
             <i class="bi bi-people"></i><span>Tim saya</span>
+        </a>
+        <a class="nav-link {{ request()->routeIs('apps-script.*') ? 'active' : '' }}" href="{{ route('apps-script.index') }}">
+            <i class="bi bi-phone"></i><span>Aplikasi GDA</span>
         </a>
     </nav>
 

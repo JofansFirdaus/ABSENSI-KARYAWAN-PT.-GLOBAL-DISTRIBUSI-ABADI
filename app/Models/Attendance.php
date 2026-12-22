@@ -11,6 +11,12 @@ class Attendance extends Model
         'work_date',
         'check_in_at',
         'check_out_at',
+        'photo_in',
+        'photo_out',
+        'latitude_in',
+        'longitude_in',
+        'latitude_out',
+        'longitude_out',
     ];
 
     protected $casts = [

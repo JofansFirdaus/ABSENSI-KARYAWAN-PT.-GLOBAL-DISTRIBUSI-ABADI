@@ -9,6 +9,9 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -94,7 +97,7 @@ class AttendanceController extends Controller
         ));
     }
 
-    public function checkIn(): RedirectResponse
+    public function checkIn(Request $request): RedirectResponse
     {
         $sessionKey = $this->sessionKey();
         $today = Carbon::today();
@@ -107,9 +110,14 @@ class AttendanceController extends Controller
             return redirect()->route('attendance.index')->with('error', 'Anda sudah absen masuk hari ini.');
         }
 
+        $validated = $this->validateAttendanceEvidence($request);
+        $photoPath = $this->storeAttendancePhoto($validated['photo'], $sessionKey, 'in');
         $attendanceData = [
             'check_in_at' => now(),
             'check_out_at' => null,
+            'photo_in' => $photoPath,
+            'latitude_in' => $validated['latitude'],
+            'longitude_in' => $validated['longitude'],
         ];
 
         if ($attendance) {
@@ -127,7 +135,7 @@ class AttendanceController extends Controller
         );
     }
 
-    public function checkOut(): RedirectResponse
+    public function checkOut(Request $request): RedirectResponse
     {
         $sessionKey = $this->sessionKey();
         $today = Carbon::today();
@@ -144,8 +152,13 @@ class AttendanceController extends Controller
             return redirect()->route('attendance.index')->with('error', 'Anda sudah absen pulang hari ini.');
         }
 
+        $validated = $this->validateAttendanceEvidence($request);
+        $photoPath = $this->storeAttendancePhoto($validated['photo'], $sessionKey, 'out');
         $attendance->update([
             'check_out_at' => now(),
+            'photo_out' => $photoPath,
+            'latitude_out' => $validated['latitude'],
+            'longitude_out' => $validated['longitude'],
         ]);
 
         return redirect()->route('attendance.index')->with(
@@ -219,5 +232,37 @@ class AttendanceController extends Controller
         Attendance::findOrFail($id)->delete();
 
         return redirect()->back()->with('success', 'Data absensi berhasil dihapus.');
+    }
+
+    protected function validateAttendanceEvidence(Request $request): array
+    {
+        $validated = $request->validate([
+            'photo' => ['required', 'string', 'max:7000000', 'regex:/^data:image\/jpeg;base64,/'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        if (base64_decode(substr($validated['photo'], strlen('data:image/jpeg;base64,')), true) === false) {
+            throw ValidationException::withMessages([
+                'photo' => 'Data selfie tidak valid.',
+            ]);
+        }
+
+        return $validated;
+    }
+
+    protected function storeAttendancePhoto(string $photo, string $sessionKey, string $type): string
+    {
+        $encodedPhoto = substr($photo, strlen('data:image/jpeg;base64,'));
+        $photoData = base64_decode($encodedPhoto, true);
+        $path = 'attendance/' . Str::slug($sessionKey) . '/' . $type . '-' . now()->format('Y-m-d-His') . '-' . Str::uuid() . '.jpg';
+
+        if ($photoData === false || !Storage::disk('public')->put($path, $photoData)) {
+            throw ValidationException::withMessages([
+                'photo' => 'Foto selfie gagal disimpan. Silakan coba lagi.',
+            ]);
+        }
+
+        return $path;
     }
 }

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DashboardPagesTest extends TestCase
@@ -14,6 +16,7 @@ class DashboardPagesTest extends TestCase
     {
         parent::setUp();
 
+        Storage::fake('public');
         $this->withSession(['attendance_session_key' => 'dashboard-test-session']);
     }
 
@@ -66,7 +69,11 @@ class DashboardPagesTest extends TestCase
 
     public function test_manual_attendance_form_saves_times_and_shows_success_notice()
     {
-        $this->post('/attendance/check-in')
+        $this->post('/attendance/check-in', [
+            'photo' => 'data:image/jpeg;base64,' . base64_encode('test-selfie'),
+            'latitude' => '-6.2383',
+            'longitude' => '106.9756',
+        ])
             ->assertRedirect('/');
 
         $attendanceData = [
@@ -114,5 +121,60 @@ class DashboardPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Keperluan keluarga')
             ->assertSee('Contoh pengajuan tim');
+    }
+
+    public function test_apps_script_app_is_embedded_on_the_domain_route()
+    {
+        config(['apps_script.url' => 'https://script.google.com/macros/s/test-deployment/exec']);
+
+        $this->get('/absensi-gda')
+            ->assertOk()
+            ->assertSee('https://script.google.com/macros/s/test-deployment/exec', false)
+            ->assertSee('allow="camera *; geolocation *"', false)
+            ->assertSee('Absensi GDA', false);
+
+        $this->get('/apps-script')
+            ->assertRedirect('/absensi-gda');
+    }
+
+    public function test_admin_can_approve_and_reject_leave_requests()
+    {
+        $approvedRequest = LeaveRequest::create([
+            'session_key' => 'dashboard-test-session',
+            'type' => 'cuti',
+            'start_date' => now()->addDay(),
+            'end_date' => now()->addDay(),
+            'reason' => 'Keperluan keluarga',
+            'status' => 'pending',
+        ]);
+        $rejectedRequest = LeaveRequest::create([
+            'session_key' => 'dashboard-test-session',
+            'type' => 'izin',
+            'start_date' => now()->addDays(2),
+            'end_date' => now()->addDays(2),
+            'reason' => 'Pemeriksaan kesehatan',
+            'status' => 'pending',
+        ]);
+
+        $this->get('/admin/requests')
+            ->assertOk()
+            ->assertSee('Approval pengajuan')
+            ->assertSee('Keperluan keluarga');
+
+        $this->post('/admin/requests/' . $approvedRequest->id . '/approve')
+            ->assertRedirect('/admin/requests')
+            ->assertSessionHas('success');
+        $this->post('/admin/requests/' . $rejectedRequest->id . '/reject')
+            ->assertRedirect('/admin/requests')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $approvedRequest->id,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $rejectedRequest->id,
+            'status' => 'rejected',
+        ]);
     }
 }

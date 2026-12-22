@@ -274,6 +274,35 @@
         }
         .checkin-button:hover { box-shadow: 0 11px 22px rgba(82,104,232,.32); transform: translateY(-1px); }
         .checkin-button:disabled { cursor: default; opacity: .8; transform: none; }
+        .camera-modal[hidden] { display: none !important; }
+        .camera-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(18, 30, 55, .68);
+        }
+        .camera-dialog {
+            width: min(520px, 100%);
+            padding: 22px;
+            border-radius: 18px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(18, 30, 55, .28);
+        }
+        .camera-dialog h2 { margin: 0; font-size: 17px; }
+        .camera-dialog p { margin: 7px 0 15px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+        .camera-preview {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 13px;
+            background: #172541;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        .camera-message { min-height: 18px; margin: 11px 0 0; color: #c45050; }
+        .camera-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; }
         .location-card { padding-top: 13px; border-top: 1px solid var(--line); }
         .location-row { display: flex; align-items: center; gap: 7px; color: #9aa4b6; font-size: 10px; }
         .location-row i { color: #ec8989; }
@@ -541,15 +570,21 @@
                                 </div>
                             </div>
                             @if (!$attendance)
-                                <form action="{{ route('attendance.check-in') }}" method="POST">
+                                <form action="{{ route('attendance.check-in') }}" method="POST" data-attendance-form>
                                     @csrf
+                                    <input type="hidden" name="photo">
+                                    <input type="hidden" name="latitude">
+                                    <input type="hidden" name="longitude">
                                     <button class="checkin-button" id="attendance-button" type="submit">
                                         <i class="bi bi-box-arrow-in-right"></i><span>Absen masuk</span>
                                     </button>
                                 </form>
                             @elseif (!$attendance->check_out_at)
-                                <form action="{{ route('attendance.check-out') }}" method="POST">
+                                <form action="{{ route('attendance.check-out') }}" method="POST" data-attendance-form>
                                     @csrf
+                                    <input type="hidden" name="photo">
+                                    <input type="hidden" name="latitude">
+                                    <input type="hidden" name="longitude">
                                     <button class="checkin-button" id="attendance-button" type="submit">
                                         <i class="bi bi-box-arrow-right"></i><span>Absen pulang</span>
                                     </button>
@@ -695,6 +730,21 @@
             </div>
         </main>
     </div>
+
+    <div class="camera-modal" id="camera-modal" hidden>
+        <div class="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camera-title">
+            <h2 id="camera-title">Ambil selfie absensi</h2>
+            <p>Pastikan wajah terlihat jelas. Kamera dan lokasi wajib digunakan untuk mencatat absensi.</p>
+            <video class="camera-preview" id="camera-preview" autoplay playsinline muted></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <p class="camera-message" id="camera-message" aria-live="polite"></p>
+            <div class="camera-actions">
+                <button class="form-button secondary" id="camera-cancel" type="button">Batal</button>
+                <button class="form-button" id="camera-capture" type="button"><i class="bi bi-camera"></i>Ambil selfie</button>
+            </div>
+        </div>
+    </div>
+
     @include('partials.notice')
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -722,6 +772,9 @@
         updateClock();
         window.setInterval(updateClock, 1000);
 
+        let locationMap;
+        let locationMarker;
+
         function initLocationMap() {
             const mapElement = document.getElementById('location-map');
             if (!mapElement) return;
@@ -732,7 +785,7 @@
             }
 
             const bekasiCoordinates = [-6.2383, 106.9756];
-            const map = window.L.map(mapElement, {
+            locationMap = window.L.map(mapElement, {
                 scrollWheelZoom: false,
                 attributionControl: true
             }).setView(bekasiCoordinates, 14);
@@ -740,18 +793,138 @@
             window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap'
-            }).addTo(map);
+            }).addTo(locationMap);
 
-            window.L.circleMarker(bekasiCoordinates, {
+            locationMarker = window.L.circleMarker(bekasiCoordinates, {
                 radius: 8,
                 color: '#ffffff',
                 weight: 3,
                 fillColor: '#5368e8',
                 fillOpacity: 1
-            }).addTo(map).bindPopup('<strong>Bekasi Kota</strong><br>Lokasi absensi').openPopup();
+            }).addTo(locationMap).bindPopup('<strong>Bekasi Kota</strong><br>Lokasi absensi').openPopup();
         }
 
         initLocationMap();
+
+        const cameraModal = document.getElementById('camera-modal');
+        const cameraPreview = document.getElementById('camera-preview');
+        const cameraCanvas = document.getElementById('camera-canvas');
+        const cameraMessage = document.getElementById('camera-message');
+        const cameraCapture = document.getElementById('camera-capture');
+        const cameraCancel = document.getElementById('camera-cancel');
+        let cameraStream;
+        let pendingAttendanceForm;
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+                cameraStream = null;
+            }
+            cameraPreview.srcObject = null;
+        }
+
+        async function startCamera() {
+            cameraMessage.textContent = '';
+            cameraCapture.disabled = true;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraMessage.textContent = 'Kamera tidak didukung oleh browser ini.';
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                cameraPreview.srcObject = cameraStream;
+                await cameraPreview.play();
+                cameraCapture.disabled = false;
+            } catch (error) {
+                cameraMessage.textContent = 'Izinkan akses kamera untuk melanjutkan absensi.';
+            }
+        }
+
+        function closeCameraModal() {
+            stopCamera();
+            cameraModal.hidden = true;
+            pendingAttendanceForm = null;
+        }
+
+        function updateLocationMap(latitude, longitude) {
+            const coordinates = [latitude, longitude];
+            const locationLabel = document.querySelector('.location-row strong');
+
+            if (locationLabel) {
+                locationLabel.textContent = latitude.toFixed(5) + ', ' + longitude.toFixed(5);
+            }
+
+            if (locationMap && locationMarker && window.L) {
+                locationMarker.setLatLng(coordinates);
+                locationMap.setView(coordinates, 16);
+                locationMarker.bindPopup('<strong>Lokasi absensi saat ini</strong>').openPopup();
+            }
+        }
+
+        function requestLocation(form) {
+            cameraMessage.textContent = 'Mendeteksi lokasi...';
+
+            if (!navigator.geolocation) {
+                cameraMessage.textContent = 'Lokasi tidak didukung oleh browser ini.';
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(function (position) {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                form.elements.latitude.value = latitude;
+                form.elements.longitude.value = longitude;
+                updateLocationMap(latitude, longitude);
+                stopCamera();
+                cameraModal.hidden = true;
+                form.submit();
+            }, function () {
+                cameraMessage.textContent = 'Izinkan akses lokasi untuk melanjutkan absensi.';
+            }, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            });
+        }
+
+        cameraCapture.addEventListener('click', function () {
+            if (!cameraPreview.videoWidth || !cameraPreview.videoHeight) {
+                cameraMessage.textContent = 'Kamera belum siap. Silakan coba lagi.';
+                return;
+            }
+
+            cameraCanvas.width = cameraPreview.videoWidth;
+            cameraCanvas.height = cameraPreview.videoHeight;
+            const context = cameraCanvas.getContext('2d');
+            context.translate(cameraCanvas.width, 0);
+            context.scale(-1, 1);
+            context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
+            pendingAttendanceForm.elements.photo.value = cameraCanvas.toDataURL('image/jpeg', .82);
+            requestLocation(pendingAttendanceForm);
+        });
+
+        cameraCancel.addEventListener('click', closeCameraModal);
+        cameraModal.addEventListener('click', function (event) {
+            if (event.target === cameraModal) closeCameraModal();
+        });
+
+        document.querySelectorAll('[data-attendance-form]').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                if (form.elements.photo.value) return;
+
+                event.preventDefault();
+                pendingAttendanceForm = form;
+                cameraModal.hidden = false;
+                startCamera();
+            });
+        });
 
         const attendanceSearch = document.getElementById('attendance-search');
         if (attendanceSearch) {

@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#5368e8">
+  <title>Absensi GDA</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --blue: #5368e8;
+      --blue-dark: #4054cf;
+      --ink: #1d2b45;
+      --muted: #78859d;
+      --line: #e8edf6;
+      --canvas: #f4f6fb;
+      --success: #279b69;
+      --danger: #c45050;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #f8f9fc, var(--canvas));
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .screen { min-height: 100vh; }
+    .login-screen {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(83,104,232,.16), transparent 32%),
+        radial-gradient(circle at 85% 82%, rgba(39,155,105,.11), transparent 28%),
+        #f5f7fc;
+    }
+    .login-card {
+      width: min(420px, 100%);
+      padding: 30px;
+      border: 1px solid rgba(232,237,246,.9);
+      border-radius: 24px;
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 22px 70px rgba(29,43,69,.12);
+    }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .brand-mark {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 15px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 22px;
+    }
+    .login-brand strong { display: block; font-size: 18px; }
+    .login-brand small { display: block; margin-top: 4px; color: var(--muted); }
+    .login-card h1 { margin: 0; font-size: 21px; }
+    .login-card > p { margin: 8px 0 22px; color: var(--muted); line-height: 1.5; }
+    .field { display: grid; gap: 7px; margin-bottom: 15px; color: #65728b; font-size: 12px; font-weight: 650; }
+    .input {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 13px;
+      border: 1px solid #dde4ef;
+      border-radius: 11px;
+      background: #fbfcfe;
+      color: var(--ink);
+      outline: none;
+    }
+    .input:focus { border-color: #8795ef; box-shadow: 0 0 0 3px rgba(83,104,232,.12); }
+    .primary-button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 17px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6175f2, var(--blue-dark));
+      box-shadow: 0 8px 18px rgba(83,104,232,.22);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .primary-button:disabled { cursor: default; opacity: .7; }
+    .login-button { width: 100%; margin-top: 5px; }
+    .login-error { min-height: 18px; margin: 12px 0 0; color: var(--danger); font-size: 11px; }
+    .app-shell { min-height: 100vh; padding-bottom: 86px; }
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.94);
+      backdrop-filter: blur(12px);
+    }
+    .profile-mini { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      background: #e8ebff;
+      color: var(--blue);
+      font-weight: 800;
+    }
+    .profile-mini strong, .profile-mini small { display: block; }
+    .profile-mini strong { font-size: 12px; }
+    .profile-mini small { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .icon-button {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: #65728b;
+    }
+    .content { width: min(760px, 100%); margin: 0 auto; padding: 22px 16px 35px; }
+    .page { display: none; }
+    .page.active { display: block; animation: page-in .22s ease-out; }
+    @keyframes page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .page-heading { margin-bottom: 18px; }
+    .page-heading h1 { margin: 0; font-size: 22px; letter-spacing: -.4px; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 8px 25px rgba(32,45,75,.05);
+    }
+    .attendance-card {
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+      background: linear-gradient(130deg, #fff 44%, #f1f3ff);
+    }
+    .attendance-card::after {
+      position: absolute;
+      top: -80px;
+      right: -70px;
+      width: 190px;
+      height: 190px;
+      border: 1px solid rgba(83,104,232,.09);
+      border-radius: 50%;
+      box-shadow: 0 0 0 24px rgba(83,104,232,.025);
+      content: "";
+    }
+    .attendance-card > * { position: relative; z-index: 1; }
+    .card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-title-row h2 { margin: 0; font-size: 14px; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 20px;
+      background: #eaf8f1;
+      color: var(--success);
+      font-size: 9px;
+      font-weight: 750;
+    }
+    .live-pill span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .clock { margin: 22px 0 3px; font-size: clamp(38px, 12vw, 54px); font-weight: 780; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .clock-zone { color: var(--muted); font-size: 10px; }
+    .attendance-status { margin-top: 14px; color: var(--muted); font-size: 11px; }
+    .attendance-status strong { color: var(--ink); }
+    .clock-button { width: 100%; margin-top: 19px; }
+    .location-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .location-card i { color: #e77979; font-size: 16px; }
+    .location-card strong { display: block; margin-top: 3px; color: #59677f; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 13px; }
+    .stat-card { padding: 15px; }
+    .stat-card small, .stat-card strong { display: block; }
+    .stat-card small { color: var(--muted); font-size: 9px; }
+    .stat-card strong { margin-top: 6px; font-size: 17px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 23px 0 11px; }
+    .section-title h2 { margin: 0; font-size: 14px; }
+    .history-list { display: grid; gap: 10px; }
+    .history-item { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 11px; padding: 13px; }
+    .history-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #eaf8f1; color: var(--success); }
+    .history-icon.out { background: #eef1ff; color: var(--blue); }
+    .history-item strong, .history-item small { display: block; }
+    .history-item strong { font-size: 11px; }
+    .history-item small { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .history-time { font-size: 10px; font-weight: 750; }
+    .empty-state { padding: 25px 15px; color: var(--muted); font-size: 11px; text-align: center; }
+    .form-card { padding: 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    textarea.input { min-height: 96px; resize: vertical; }
+    .form-actions { display: flex; justify-content: flex-end; margin-top: 15px; }
+    .request-list { display: grid; gap: 11px; }
+    .request-item { padding: 14px; }
+    .request-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .request-top h3 { margin: 0; font-size: 11px; }
+    .request-top p { margin: 5px 0 0; color: var(--muted); font-size: 9px; }
+    .status-badge {
+      display: inline-flex;
+      padding: 5px 8px;
+      border-radius: 20px;
+      background: #fff4e5;
+      color: #b8792a;
+      font-size: 9px;
+      font-weight: 750;
+    }
+    .status-badge.approved { background: #eaf8f1; color: var(--success); }
+    .status-badge.rejected { background: #fff0f0; color: var(--danger); }
+    .request-reason { margin: 11px 0 0; color: #53627c; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .payroll-card { padding: 18px; }
+    .payroll-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .payroll-summary div { padding: 14px; border-radius: 12px; background: #f7f8fc; }
+    .payroll-summary small, .payroll-summary strong { display: block; }
+    .payroll-summary small { color: var(--muted); font-size: 9px; }
+    .payroll-summary strong { margin-top: 6px; font-size: 15px; }
+    .bottom-nav {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 6;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,.97);
+      backdrop-filter: blur(14px);
+    }
+    .nav-button {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      padding: 7px;
+      border: 0;
+      background: transparent;
+      color: #8792a6;
+      font-size: 9px;
+      font-weight: 650;
+    }
+    .nav-button i { font-size: 19px; }
+    .nav-button.active { color: var(--blue); }
+    .admin-shell { min-height: 100vh; padding: 22px 16px 40px; background: #f4f6fb; }
+    .admin-wrap { width: min(1040px, 100%); margin: 0 auto; }
+    .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+    .admin-header h1 { margin: 0; font-size: 22px; }
+    .admin-header p { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
+    .admin-table { overflow-x: auto; border-radius: 18px; }
+    table { width: 100%; min-width: 850px; border-collapse: collapse; }
+    th { padding: 13px 15px; background: #fafbfe; color: #8792a8; font-size: 9px; text-align: left; text-transform: uppercase; }
+    td { padding: 14px 15px; border-top: 1px solid #f0f2f7; color: #5e6b83; font-size: 10px; vertical-align: middle; }
+    .admin-actions { display: flex; gap: 7px; }
+    .action-button {
+      display: inline-flex;
+      min-height: 34px;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--success);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 750;
+    }
+    .action-button.reject { background: var(--danger); }
+    .camera-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(18,30,55,.72);
+    }
+    .camera-dialog {
+      width: min(520px, 100%);
+      padding: 20px;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(18,30,55,.28);
+    }
+    .camera-dialog h2 { margin: 0; font-size: 17px; }
+    .camera-dialog p { margin: 7px 0 14px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .camera-preview {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 13px;
+      background: #172541;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .camera-message { min-height: 17px; margin: 10px 0 0 !important; color: var(--danger) !important; }
+    .camera-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 13px; }
+    .secondary-button {
+      min-height: 44px;
+      padding: 10px 15px;
+      border: 1px solid #dde4ef;
+      border-radius: 11px;
+      background: #fff;
+      color: #53627c;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 30;
+      max-width: calc(100% - 36px);
+      padding: 13px 15px;
+      border-radius: 11px;
+      background: #263450;
+      box-shadow: 0 10px 30px rgba(25,35,58,.22);
+      color: #fff;
+      font-size: 11px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+      transition: .22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    @media (max-width: 520px) {
+      .content { padding: 18px 13px 30px; }
+      .attendance-card { padding: 18px; }
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .stat-card { padding: 12px 9px; }
+      .stat-card strong { font-size: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: auto; }
+      .payroll-summary { grid-template-columns: 1fr; }
+      .login-card { padding: 24px 20px; }
+      .admin-shell { padding: 18px 13px 35px; }
+      .admin-header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <section class="screen login-screen" id="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-mark"><i class="bi bi-layers-half"></i></span>
+        <span><strong>Absensi GDA</strong><small>PT Global Distribusi Abadi</small></span>
+      </div>
+      <h1>Masuk ke aplikasi</h1>
+      <p>Gunakan NIP dan password untuk mengakses absensi, cuti, serta slip gaji.</p>
+      <form id="login-form">
+        <label class="field">
+          NIP / Employee ID
+          <input class="input" id="login-id" autocomplete="username" required>
+        </label>
+        <label class="field">
+          Password
+          <input class="input" id="login-password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="primary-button login-button" id="login-button" type="submit">
+          <i class="bi bi-box-arrow-in-right"></i>Masuk
+        </button>
+        <p class="login-error" id="login-error" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="screen app-shell" id="employee-screen" hidden>
+    <header class="mobile-header">
+      <div class="profile-mini">
+        <span class="avatar" id="profile-avatar">--</span>
+        <span><strong id="profile-name">Karyawan</strong><small id="profile-id">NIP</small></span>
+      </div>
+      <button class="icon-button" id="logout-button" type="button" aria-label="Keluar"><i class="bi bi-box-arrow-right"></i></button>
+    </header>
+
+    <main class="content">
+      <section class="page active" id="page-home">
+        <div class="page-heading">
+          <h1>Dashboard Absensi</h1>
+          <p id="today-date">Memuat tanggal...</p>
+        </div>
+        <article class="card attendance-card">
+          <div class="card-title-row">
+            <h2>Kehadiran hari ini</h2>
+            <span class="live-pill"><span></span>Hari kerja</span>
+          </div>
+          <div class="clock" id="live-clock">--:--:--</div>
+          <div class="clock-zone">WIB · Bekasi, Indonesia</div>
+          <div class="attendance-status">Status: <strong id="attendance-status">Belum absen masuk</strong></div>
+          <button class="primary-button clock-button" id="clock-button" type="button">
+            <i class="bi bi-camera"></i><span>Absen masuk</span>
+          </button>
+          <div class="location-card">
+            <i class="bi bi-geo-alt-fill"></i>
+            <span>Lokasi absensi<strong id="location-text">Tekan absen untuk deteksi GPS</strong></span>
+          </div>
+        </article>
+
+        <section class="stats">
+          <article class="card stat-card"><small>Sisa cuti</small><strong id="remaining-leave">0 hari</strong></article>
+          <article class="card stat-card"><small>Menunggu</small><strong id="pending-leave">0</strong></article>
+          <article class="card stat-card"><small>Absensi</small><strong id="attendance-count">0</strong></article>
+        </section>
+
+        <div class="section-title"><h2>Aktivitas terbaru</h2></div>
+        <div class="history-list" id="attendance-history">
+          <div class="empty-state">Belum ada aktivitas absensi.</div>
+        </div>
+      </section>
+
+      <section class="page" id="page-leave">
+        <div class="page-heading">
+          <h1>Pengajuan Cuti & Izin</h1>
+          <p>Kirim pengajuan dan pantau status approval admin.</p>
+        </div>
+        <article class="card form-card">
+          <form id="leave-form">
+            <div class="form-grid">
+              <label class="field full">
+                Jenis pengajuan
+                <select class="input" id="leave-type" required>
+                  <option value="">Pilih jenis</option>
+                  <option value="cuti">Cuti</option>
+                  <option value="izin">Izin</option>
+                </select>
+              </label>
+              <label class="field">
+                Tanggal mulai
+                <input class="input" id="leave-start" type="date" required>
+              </label>
+              <label class="field">
+                Tanggal selesai
+                <input class="input" id="leave-end" type="date" required>
+              </label>
+              <label class="field full">
+                Alasan
+                <textarea class="input" id="leave-reason" maxlength="1000" required></textarea>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="primary-button" id="leave-submit" type="submit"><i class="bi bi-send"></i>Kirim pengajuan</button>
+            </div>
+          </form>
+        </article>
+        <div class="section-title"><h2>Riwayat pengajuan</h2></div>
+        <div class="request-list" id="leave-history">
+          <div class="empty-state">Belum ada pengajuan.</div>
+        </div>
+      </section>
+
+      <section class="page" id="page-payroll">
+        <div class="page-heading">
+          <h1>Slip Gaji</h1>
+          <p>Ringkasan penghasilan karyawan dari Google Sheets.</p>
+        </div>
+        <div id="payroll-list">
+          <div class="empty-state">Memuat slip gaji...</div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi aplikasi">
+      <button class="nav-button active" data-page="home" type="button"><i class="bi bi-house-door"></i><span>Home</span></button>
+      <button class="nav-button" data-page="leave" type="button"><i class="bi bi-calendar2-check"></i><span>Cuti</span></button>
+      <button class="nav-button" data-page="payroll" type="button"><i class="bi bi-wallet2"></i><span>Slip Gaji</span></button>
+    </nav>
+  </section>
+
+  <section class="screen admin-shell" id="admin-screen" hidden>
+    <div class="admin-wrap">
+      <header class="admin-header">
+        <div>
+          <h1>Approval Pengajuan</h1>
+          <p>Portal admin untuk cuti dan izin karyawan.</p>
+        </div>
+        <button class="secondary-button" id="admin-logout" type="button"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+      </header>
+      <article class="card admin-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Karyawan</th>
+              <th>Jenis</th>
+              <th>Tanggal</th>
+              <th>Alasan</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-request-body">
+            <tr><td colspan="6" class="empty-state">Memuat pengajuan...</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
+  </section>
+
+  <div class="camera-modal" id="camera-modal" hidden>
+    <div class="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camera-title">
+      <h2 id="camera-title">Ambil selfie absensi</h2>
+      <p>Pastikan wajah terlihat jelas. Kamera dan GPS wajib digunakan untuk mencatat absensi.</p>
+      <video class="camera-preview" id="camera-preview" autoplay playsinline muted></video>
+      <canvas id="camera-canvas" hidden></canvas>
+      <p class="camera-message" id="camera-message" aria-live="polite"></p>
+      <div class="camera-actions">
+        <button class="secondary-button" id="camera-cancel" type="button">Batal</button>
+        <button class="primary-button" id="camera-capture" type="button"><i class="bi bi-camera"></i>Ambil selfie</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const APP = {
+        token: localStorage.getItem('gda_token') || '',
+        role: localStorage.getItem('gda_role') || '',
+        employee: null,
+        dashboard: null,
+        pendingAction: '',
+        cameraStream: null,
+        toastTimer: null
+      };
+
+      const elements = {
+        loginScreen: document.getElementById('login-screen'),
+        employeeScreen: document.getElementById('employee-screen'),
+        adminScreen: document.getElementById('admin-screen'),
+        loginForm: document.getElementById('login-form'),
+        loginError: document.getElementById('login-error'),
+        loginButton: document.getElementById('login-button'),
+        profileName: document.getElementById('profile-name'),
+        profileId: document.getElementById('profile-id'),
+        profileAvatar: document.getElementById('profile-avatar'),
+        clockButton: document.getElementById('clock-button'),
+        attendanceStatus: document.getElementById('attendance-status'),
+        locationText: document.getElementById('location-text'),
+        attendanceHistory: document.getElementById('attendance-history'),
+        leaveHistory: document.getElementById('leave-history'),
+        payrollList: document.getElementById('payroll-list'),
+        cameraModal: document.getElementById('camera-modal'),
+        cameraPreview: document.getElementById('camera-preview'),
+        cameraCanvas: document.getElementById('camera-canvas'),
+        cameraMessage: document.getElementById('camera-message'),
+        cameraCapture: document.getElementById('camera-capture'),
+        toast: document.getElementById('toast')
+      };
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(message, type) {
+        clearTimeout(APP.toastTimer);
+        elements.toast.textContent = message;
+        elements.toast.className = 'toast show ' + (type || '');
+        APP.toastTimer = setTimeout(function () {
+          elements.toast.className = 'toast';
+        }, 3500);
+      }
+
+      function handleFailure(error) {
+        const message = error && error.message ? error.message : 'Terjadi kesalahan. Silakan coba lagi.';
+        showToast(message, 'error');
+        elements.loginError.textContent = message;
+      }
+
+      function setScreen(screen) {
+        elements.loginScreen.hidden = screen !== 'login';
+        elements.employeeScreen.hidden = screen !== 'employee';
+        elements.adminScreen.hidden = screen !== 'admin';
+      }
+
+      function setLoading(button, loading, text) {
+        button.disabled = loading;
+        button.innerHTML = loading ? '<i class="bi bi-arrow-repeat"></i>Memproses...' : text;
+      }
+
+      function login() {
+        const employeeId = document.getElementById('login-id').value.trim();
+        const password = document.getElementById('login-password').value;
+        elements.loginError.textContent = '';
+        setLoading(elements.loginButton, true, '<i class="bi bi-box-arrow-in-right"></i>Masuk');
+
+        google.script.run
+          .withSuccessHandler(function (response) {
+            APP.token = response.token;
+            APP.role = response.employee.role;
+            localStorage.setItem('gda_token', APP.token);
+            localStorage.setItem('gda_role', APP.role);
+            setLoading(elements.loginButton, false, '<i class="bi bi-box-arrow-in-right"></i>Masuk');
+            if (APP.role === 'admin') {
+              refreshAdmin();
+            } else {
+              refreshDashboard();
+            }
+          })
+          .withFailureHandler(function (error) {
+            setLoading(elements.loginButton, false, '<i class="bi bi-box-arrow-in-right"></i>Masuk');
+            handleFailure(error);
+          })
+          .loginEmployee(employeeId, password);
+      }
+
+      function refreshDashboard() {
+        google.script.run
+          .withSuccessHandler(function (response) {
+            APP.dashboard = response;
+            APP.employee = response.employee;
+            renderDashboard(response);
+            setScreen('employee');
+          })
+          .withFailureHandler(function (error) {
+            if (String(error.message || '').indexOf('Sesi') >= 0) logout();
+            handleFailure(error);
+          })
+          .getDashboard(APP.token);
+      }
+
+      function renderDashboard(response) {
+        const employee = response.employee;
+        elements.profileName.textContent = employee.name;
+        elements.profileId.textContent = employee.employeeId;
+        elements.profileAvatar.textContent = employee.name.split(/\s+/).map(function (word) {
+          return word.charAt(0);
+        }).join('').slice(0, 2).toUpperCase();
+
+        const attendance = response.attendance;
+        elements.clockButton.disabled = false;
+        document.getElementById('remaining-leave').textContent = response.leave.remainingDays + ' hari';
+        document.getElementById('pending-leave').textContent = response.leave.pendingCount;
+        document.getElementById('attendance-count').textContent = attendance.recent.length;
+
+        if (!attendance.checkedIn) {
+          elements.attendanceStatus.textContent = 'Belum absen masuk';
+          elements.clockButton.innerHTML = '<i class="bi bi-camera"></i><span>Absen masuk</span>';
+          elements.clockButton.dataset.action = 'IN';
+        } else if (!attendance.checkedOut) {
+          elements.attendanceStatus.textContent = 'Sudah absen masuk';
+          elements.clockButton.innerHTML = '<i class="bi bi-camera"></i><span>Absen pulang</span>';
+          elements.clockButton.dataset.action = 'OUT';
+        } else {
+          elements.attendanceStatus.textContent = 'Absensi hari ini selesai';
+          elements.clockButton.innerHTML = '<i class="bi bi-check2-circle"></i><span>Absensi selesai</span>';
+          elements.clockButton.disabled = true;
+        }
+
+        renderAttendanceHistory(attendance.recent);
+        renderLeaveHistory(response.leave.requests);
+      }
+
+      function renderAttendanceHistory(records) {
+        if (!records.length) {
+          elements.attendanceHistory.innerHTML = '<div class="empty-state">Belum ada aktivitas absensi.</div>';
+          return;
+        }
+
+        elements.attendanceHistory.innerHTML = records.map(function (record) {
+          const isOut = record.type === 'OUT';
+          return '<article class="card history-item">' +
+            '<span class="history-icon ' + (isOut ? 'out' : '') + '"><i class="bi ' + (isOut ? 'bi-box-arrow-right' : 'bi-box-arrow-in-right') + '"></i></span>' +
+            '<span><strong>' + (isOut ? 'Absen pulang' : 'Absen masuk') + '</strong>' +
+            '<small>' + escapeHtml(record.date) + ' · GPS ' + escapeHtml(record.latitude) + ', ' + escapeHtml(record.longitude) + '</small></span>' +
+            '<span class="history-time">' + escapeHtml(record.time) + '</span>' +
+            '</article>';
+        }).join('');
+      }
+
+      function renderLeaveHistory(requests) {
+        if (!requests.length) {
+          elements.leaveHistory.innerHTML = '<div class="empty-state">Belum ada pengajuan.</div>';
+          return;
+        }
+
+        elements.leaveHistory.innerHTML = requests.map(function (request) {
+          return '<article class="card request-item">' +
+            '<div class="request-top"><div><h3>' + escapeHtml(request.type.toUpperCase()) + '</h3>' +
+            '<p>' + escapeHtml(request.startDate) + ' – ' + escapeHtml(request.endDate) + '</p></div>' +
+            '<span class="status-badge ' + escapeHtml(request.status) + '">' + escapeHtml(statusText(request.status)) + '</span></div>' +
+            '<p class="request-reason">' + escapeHtml(request.reason) + '</p></article>';
+        }).join('');
+      }
+
+      function statusText(status) {
+        return { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' }[status] || status;
+      }
+
+      function showPage(pageName) {
+        document.querySelectorAll('.page').forEach(function (page) {
+          page.classList.toggle('active', page.id === 'page-' + pageName);
+        });
+        document.querySelectorAll('.nav-button').forEach(function (button) {
+          button.classList.toggle('active', button.dataset.page === pageName);
+        });
+        if (pageName === 'payroll') loadPayroll();
+      }
+
+      function loadPayroll() {
+        elements.payrollList.innerHTML = '<div class="empty-state">Memuat slip gaji...</div>';
+        google.script.run
+          .withSuccessHandler(function (response) {
+            if (!response.payroll.length) {
+              elements.payrollList.innerHTML = '<div class="empty-state">Belum ada data slip gaji.</div>';
+              return;
+            }
+            elements.payrollList.innerHTML = response.payroll.map(function (row) {
+              return '<article class="card payroll-card">' +
+                '<div class="section-title"><h2>Periode ' + escapeHtml(row.period) + '</h2>' +
+                '<span class="status-badge approved">' + escapeHtml(row.status) + '</span></div>' +
+                '<div class="payroll-summary">' +
+                '<div><small>Gaji pokok</small><strong>' + formatCurrency(row.baseSalary) + '</strong></div>' +
+                '<div><small>Tunjangan</small><strong>' + formatCurrency(row.allowance) + '</strong></div>' +
+                '<div><small>Potongan</small><strong>' + formatCurrency(row.deduction) + '</strong></div>' +
+                '<div><small>Take home pay</small><strong>' + formatCurrency(row.netSalary) + '</strong></div>' +
+                '</div></article>';
+            }).join('');
+          })
+          .withFailureHandler(handleFailure)
+          .getPayroll(APP.token);
+      }
+
+      function formatCurrency(value) {
+        return new Intl.NumberFormat('id-ID', {
+          style: 'currency',
+          currency: 'IDR',
+          maximumFractionDigits: 0
+        }).format(Number(value || 0));
+      }
+
+      function submitLeave(event) {
+        event.preventDefault();
+        const submitButton = document.getElementById('leave-submit');
+        setLoading(submitButton, true, '<i class="bi bi-send"></i>Kirim pengajuan');
+
+        google.script.run
+          .withSuccessHandler(function (response) {
+            setLoading(submitButton, false, '<i class="bi bi-send"></i>Kirim pengajuan');
+            document.getElementById('leave-form').reset();
+            showToast(response.message, 'success');
+            refreshDashboard();
+          })
+          .withFailureHandler(function (error) {
+            setLoading(submitButton, false, '<i class="bi bi-send"></i>Kirim pengajuan');
+            handleFailure(error);
+          })
+          .submitLeave(APP.token, {
+            type: document.getElementById('leave-type').value,
+            startDate: document.getElementById('leave-start').value,
+            endDate: document.getElementById('leave-end').value,
+            reason: document.getElementById('leave-reason').value
+          });
+      }
+
+      function openCamera(action) {
+        APP.pendingAction = action;
+        elements.cameraModal.hidden = false;
+        elements.cameraMessage.textContent = '';
+        startCamera();
+      }
+
+      function stopCamera() {
+        if (APP.cameraStream) {
+          APP.cameraStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+          APP.cameraStream = null;
+        }
+        elements.cameraPreview.srcObject = null;
+      }
+
+      function closeCamera() {
+        stopCamera();
+        elements.cameraModal.hidden = true;
+        APP.pendingAction = '';
+      }
+
+      async function startCamera() {
+        elements.cameraCapture.disabled = true;
+        elements.cameraMessage.textContent = '';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          elements.cameraMessage.textContent = 'Kamera tidak didukung oleh browser ini.';
+          return;
+        }
+
+        try {
+          APP.cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+          elements.cameraPreview.srcObject = APP.cameraStream;
+          await elements.cameraPreview.play();
+          elements.cameraCapture.disabled = false;
+        } catch (error) {
+          elements.cameraMessage.textContent = 'Izinkan akses kamera untuk melanjutkan absensi.';
+        }
+      }
+
+      function capturePhoto() {
+        if (!elements.cameraPreview.videoWidth || !elements.cameraPreview.videoHeight) {
+          elements.cameraMessage.textContent = 'Kamera belum siap. Silakan coba lagi.';
+          return;
+        }
+
+        elements.cameraCanvas.width = elements.cameraPreview.videoWidth;
+        elements.cameraCanvas.height = elements.cameraPreview.videoHeight;
+        const context = elements.cameraCanvas.getContext('2d');
+        context.translate(elements.cameraCanvas.width, 0);
+        context.scale(-1, 1);
+        context.drawImage(elements.cameraPreview, 0, 0, elements.cameraCanvas.width, elements.cameraCanvas.height);
+        const photo = elements.cameraCanvas.toDataURL('image/jpeg', .82);
+        elements.cameraMessage.textContent = 'Mendeteksi lokasi...';
+
+        if (!navigator.geolocation) {
+          elements.cameraMessage.textContent = 'Lokasi tidak didukung oleh browser ini.';
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(function (position) {
+          submitAttendance(photo, position.coords.latitude, position.coords.longitude);
+        }, function () {
+          elements.cameraMessage.textContent = 'Izinkan akses lokasi untuk melanjutkan absensi.';
+        }, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        });
+      }
+
+      function submitAttendance(photo, latitude, longitude) {
+        elements.cameraMessage.textContent = 'Menyimpan absensi...';
+        const functionName = APP.pendingAction === 'OUT' ? 'clockOut' : 'clockIn';
+        google.script.run
+          .withSuccessHandler(function (response) {
+            closeCamera();
+            showToast(response.message, 'success');
+            refreshDashboard();
+          })
+          .withFailureHandler(function (error) {
+            elements.cameraMessage.textContent = error.message || 'Absensi gagal disimpan.';
+          })
+          [functionName](APP.token, {
+            photo: photo,
+            latitude: latitude,
+            longitude: longitude
+          });
+      }
+
+      function refreshAdmin() {
+        google.script.run
+          .withSuccessHandler(function (response) {
+            renderAdmin(response.requests);
+            setScreen('admin');
+          })
+          .withFailureHandler(handleFailure)
+          .adminGetRequests(APP.token);
+      }
+
+      function renderAdmin(requests) {
+        const body = document.getElementById('admin-request-body');
+        if (!requests.length) {
+          body.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada pengajuan.</td></tr>';
+          return;
+        }
+
+        body.innerHTML = requests.map(function (request) {
+          const action = request.status === 'pending'
+            ? '<div class="admin-actions">' +
+              '<button class="action-button" data-admin-action="approve" data-request-id="' + escapeHtml(request.requestId) + '" type="button"><i class="bi bi-check-lg"></i>Setujui</button>' +
+              '<button class="action-button reject" data-admin-action="reject" data-request-id="' + escapeHtml(request.requestId) + '" type="button"><i class="bi bi-x-lg"></i>Tolak</button></div>'
+            : '<span>Sudah diproses</span>';
+
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(request.name) + '</strong><br><small>' + escapeHtml(request.employeeId) + '</small></td>' +
+            '<td>' + escapeHtml(request.type.toUpperCase()) + '</td>' +
+            '<td>' + escapeHtml(request.startDate) + ' – ' + escapeHtml(request.endDate) + '</td>' +
+            '<td>' + escapeHtml(request.reason) + '</td>' +
+            '<td><span class="status-badge ' + escapeHtml(request.status) + '">' + escapeHtml(statusText(request.status)) + '</span></td>' +
+            '<td>' + action + '</td></tr>';
+        }).join('');
+      }
+
+      function processAdminRequest(button) {
+        const action = button.dataset.adminAction;
+        const requestId = button.dataset.requestId;
+        const functionName = action === 'approve' ? 'adminApproveRequest' : 'adminRejectRequest';
+        button.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (response) {
+            showToast(response.message, 'success');
+            refreshAdmin();
+          })
+          .withFailureHandler(function (error) {
+            button.disabled = false;
+            handleFailure(error);
+          })
+          [functionName](APP.token, requestId);
+      }
+
+      function logout() {
+        localStorage.removeItem('gda_token');
+        localStorage.removeItem('gda_role');
+        APP.token = '';
+        APP.role = '';
+        APP.employee = null;
+        APP.dashboard = null;
+        setScreen('login');
+      }
+
+      function updateClock() {
+        const now = new Date();
+        document.getElementById('live-clock').textContent = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+          timeZone: 'Asia/Jakarta'
+        });
+        document.getElementById('today-date').textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'Asia/Jakarta'
+        });
+      }
+
+      elements.loginForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        login();
+      });
+      document.getElementById('leave-form').addEventListener('submit', submitLeave);
+      document.getElementById('logout-button').addEventListener('click', logout);
+      document.getElementById('admin-logout').addEventListener('click', logout);
+      elements.clockButton.addEventListener('click', function () {
+        if (elements.clockButton.dataset.action) openCamera(elements.clockButton.dataset.action);
+      });
+      elements.cameraCapture.addEventListener('click', capturePhoto);
+      document.getElementById('camera-cancel').addEventListener('click', closeCamera);
+      elements.cameraModal.addEventListener('click', function (event) {
+        if (event.target === elements.cameraModal) closeCamera();
+      });
+      document.querySelectorAll('.nav-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          showPage(button.dataset.page);
+        });
+      });
+      document.getElementById('admin-request-body').addEventListener('click', function (event) {
+        const button = event.target.closest('[data-admin-action]');
+        if (button) processAdminRequest(button);
+      });
+
+      const dateParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const dateValue = function (type) {
+        return dateParts.find(function (part) {
+          return part.type === type;
+        }).value;
+      };
+      const today = dateValue('year') + '-' + dateValue('month') + '-' + dateValue('day');
+      document.getElementById('leave-start').min = today;
+      document.getElementById('leave-end').min = today;
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      if (!window.google || !google.script || !google.script.run) {
+        elements.loginError.textContent = 'Aplikasi harus dijalankan dari deployment Google Apps Script.';
+      } else if (APP.token) {
+        if (APP.role === 'admin') refreshAdmin();
+        else refreshDashboard();
+      } else {
+        setScreen('login');
+      }
+    })();
+  </script>
+</body>
+</html>
