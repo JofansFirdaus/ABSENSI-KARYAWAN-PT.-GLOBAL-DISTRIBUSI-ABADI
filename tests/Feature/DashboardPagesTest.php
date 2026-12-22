@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
+use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class DashboardPagesTest extends TestCase
@@ -135,6 +137,21 @@ class DashboardPagesTest extends TestCase
 
         $this->get('/apps-script')
             ->assertRedirect('/absensi-gda');
+    }
+
+    public function test_production_routes_force_https_urls()
+    {
+        $this->app['env'] = 'production';
+        URL::forceScheme('http');
+
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->assertStringStartsWith(
+            'https://',
+            route('attendance.check-out')
+        );
+
+        URL::forceScheme(null);
     }
 
     public function test_admin_can_approve_and_reject_leave_requests()
