@@ -139,6 +139,20 @@ class DashboardPagesTest extends TestCase
             ->assertRedirect('/absensi-gda');
     }
 
+    public function test_apps_script_url_and_camera_modal_are_configured()
+    {
+        $this->assertSame(
+            'https://script.google.com/macros/s/AKfycbxdtK52Gpe7pnK9fo9oD2k0rVTdJ-zAdAZSoi0CpieshfZCeEXzrCkypURKQtIKQPg6qw/exec',
+            config('apps_script.url')
+        );
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('z-index: 9999;', false)
+            ->assertSee('z-index: 1;', false)
+            ->assertSee('autoplay playsinline muted', false);
+    }
+
     public function test_production_routes_force_https_urls()
     {
         $this->app['env'] = 'production';

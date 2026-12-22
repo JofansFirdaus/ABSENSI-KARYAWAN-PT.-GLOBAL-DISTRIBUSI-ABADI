@@ -278,7 +278,7 @@
         .camera-modal {
             position: fixed;
             inset: 0;
-            z-index: 20;
+            z-index: 9999;
             display: grid;
             place-items: center;
             padding: 20px;
@@ -309,6 +309,7 @@
         .location-row strong { color: #707d94; font-weight: 600; }
         .location-map {
             position: relative;
+            z-index: 1;
             height: 150px;
             margin-top: 11px;
             overflow: hidden;
