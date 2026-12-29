@@ -777,6 +777,11 @@
         let locationMarker;
         const defaultLat = -6.227242720778225;
         const defaultLng = 106.97825810912526;
+        const geolocationOptions = {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        };
 
         function initLocationMap() {
             const mapElement = document.getElementById('location-map');
@@ -871,31 +876,74 @@
             }
         }
 
-        function requestLocation(form) {
-            cameraMessage.textContent = 'Mendeteksi lokasi...';
+        function applyFallbackLocation(form, warningMessage) {
+            if (form) {
+                form.elements.latitude.value = defaultLat;
+                form.elements.longitude.value = defaultLng;
+            }
+
+            updateLocationMap(defaultLat, defaultLng);
+
+            const locationLabel = document.querySelector('.location-row strong');
+            if (locationLabel) {
+                locationLabel.textContent = 'Gg. Tirta (' + defaultLat.toFixed(5) + ', ' + defaultLng.toFixed(5) + ')';
+            }
+
+            if (cameraModal && !cameraModal.hidden) {
+                cameraMessage.textContent = warningMessage;
+            }
+
+            const locationRow = document.querySelector('.location-row');
+            if (locationRow) {
+                let warning = locationRow.querySelector('[data-location-warning]');
+                if (!warning) {
+                    warning = document.createElement('small');
+                    warning.dataset.locationWarning = '';
+                    warning.style.cssText = 'margin-left:auto;color:#c17a2d;font-size:9px;';
+                    locationRow.appendChild(warning);
+                }
+                warning.textContent = 'Fallback lokasi';
+            }
+        }
+
+        function requestLocation(form, submitAfterLocation) {
+            if (cameraModal && !cameraModal.hidden) {
+                cameraMessage.textContent = 'Mendeteksi lokasi...';
+            }
 
             if (!navigator.geolocation) {
-                cameraMessage.textContent = 'Lokasi tidak didukung oleh browser ini.';
+                applyFallbackLocation(form, 'Lokasi tidak didukung. Menggunakan lokasi fallback.');
+                if (submitAfterLocation && form) form.submit();
                 return;
             }
 
             navigator.geolocation.getCurrentPosition(function (position) {
                 const latitude = position.coords.latitude;
                 const longitude = position.coords.longitude;
-                form.elements.latitude.value = latitude;
-                form.elements.longitude.value = longitude;
+                if (form) {
+                    form.elements.latitude.value = latitude;
+                    form.elements.longitude.value = longitude;
+                }
                 updateLocationMap(latitude, longitude);
-                stopCamera();
-                cameraModal.hidden = true;
-                form.submit();
-            }, function () {
-                cameraMessage.textContent = 'Izinkan akses lokasi untuk melanjutkan absensi.';
-            }, {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            });
+
+                const warning = document.querySelector('[data-location-warning]');
+                if (warning) warning.remove();
+
+                if (submitAfterLocation && form) {
+                    stopCamera();
+                    cameraModal.hidden = true;
+                    form.submit();
+                }
+            }, function (error) {
+                const warningMessage = error && error.code === 1
+                    ? 'Izin lokasi ditolak. Menggunakan lokasi fallback Gg. Tirta.'
+                    : 'Lokasi tidak dapat dideteksi. Menggunakan lokasi fallback Gg. Tirta.';
+                applyFallbackLocation(form, warningMessage);
+                if (submitAfterLocation && form) form.submit();
+            }, geolocationOptions);
         }
+
+        requestLocation(null, false);
 
         cameraCapture.addEventListener('click', function () {
             if (!cameraPreview.videoWidth || !cameraPreview.videoHeight) {
@@ -910,7 +958,7 @@
             context.scale(-1, 1);
             context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
             pendingAttendanceForm.elements.photo.value = cameraCanvas.toDataURL('image/jpeg', .82);
-            requestLocation(pendingAttendanceForm);
+            requestLocation(pendingAttendanceForm, true);
         });
 
         cameraCancel.addEventListener('click', closeCameraModal);
@@ -926,6 +974,7 @@
                 pendingAttendanceForm = form;
                 cameraModal.hidden = false;
                 startCamera();
+                requestLocation(form, false);
             });
         });
 
