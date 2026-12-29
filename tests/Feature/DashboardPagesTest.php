@@ -136,7 +136,8 @@ class DashboardPagesTest extends TestCase
         $this->get('/absensi-gda')
             ->assertOk()
             ->assertSee('https://script.google.com/macros/s/test-deployment/exec', false)
-            ->assertSee('allow="camera *; geolocation *"', false)
+            ->assertSee('window.location.replace', false)
+            ->assertSee('Buka Absensi GDA', false)
             ->assertSee('Absensi GDA', false);
 
         $this->get('/apps-script')
