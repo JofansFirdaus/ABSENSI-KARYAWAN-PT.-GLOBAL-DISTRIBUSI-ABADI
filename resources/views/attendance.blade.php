@@ -775,6 +775,8 @@
 
         let locationMap;
         let locationMarker;
+        const defaultLat = -6.227242720778225;
+        const defaultLng = 106.97825810912526;
 
         function initLocationMap() {
             const mapElement = document.getElementById('location-map');
@@ -785,18 +787,18 @@
                 return;
             }
 
-            const bekasiCoordinates = [-6.2383, 106.9756];
+            const defaultCoordinates = [defaultLat, defaultLng];
             locationMap = window.L.map(mapElement, {
                 scrollWheelZoom: false,
                 attributionControl: true
-            }).setView(bekasiCoordinates, 14);
+            }).setView(defaultCoordinates, 14);
 
             window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap'
             }).addTo(locationMap);
 
-            locationMarker = window.L.circleMarker(bekasiCoordinates, {
+            locationMarker = window.L.circleMarker(defaultCoordinates, {
                 radius: 8,
                 color: '#ffffff',
                 weight: 3,
